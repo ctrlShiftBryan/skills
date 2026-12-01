@@ -143,7 +143,9 @@ Example question data:
 
 JSON-encode all substituted values. Do not allow the literal string `</script>` in inserted content because it would terminate the template's inline script. Mockup HTML makes this easy to violate accidentally, so serialize `__QUESTIONS_JSON__` with `<`, `>`, and `&` escaped as `\u003c`, `\u003e`, and `\u0026` (for example `json.dumps(questions).replace('<', '\\u003c').replace('>', '\\u003e')` after escaping `&`); the JSON decodes to identical strings at runtime and the HTML parser never sees a closing tag.
 
-Write the result to `/tmp/batch-grill-me-html-<topic-slug>-round-<n>.html`. Open it with the platform's local file opener (`open` on macOS, `xdg-open` on Linux). If opening is unavailable, give the user the path.
+Write the result to `/tmp/batch-grill-me-html-<topic-slug>-round-<n>.html`.
+
+Give the user a clickable Markdown link to the file's absolute path, such as `[round 1](/tmp/batch-grill-me-html-auth-round-1.html)`. The link opens the form in the editor's side panel or a browser. Do not render the HTML inline in chat. When the user is at this machine, you may also open it with the local file opener (`open` on macOS, `xdg-open` on Linux). Render it inline only as a fallback, when the link cannot be opened.
 
 The top of the page must contain a **Copy prompt** button. It must aggregate every selected answer, every `Other` value, and every non-empty additional comment into one prompt and copy that prompt to the clipboard, with a manual-copy fallback when clipboard access is unavailable.
 
@@ -151,7 +153,7 @@ The form must visibly tell the user to complete the round, click **Copy prompt**
 
 End every round with this exact response structure, filling in the round number:
 
-> Round `<n>` is open. Complete the form, then **Copy prompt** and paste it back into this chat. I'll use your answers to update the design tree and open the next frontier.
+> Round `<n>` is open: [`<file name>`](<absolute path>). Complete the form, then **Copy prompt** and paste it back into this chat. I'll use your answers to update the design tree and open the next frontier.
 
 Do not ask more questions while that form is pending.
 
@@ -167,7 +169,16 @@ The round arrives as one prompt — sent by the form's own button or pasted by t
 
 Then incorporate completed research, recompute the frontier, and open the next HTML round.
 
-## 7. Close on shared understanding
+## 7. Keep manual checks off the critical path
+
+When the design has phases or dependent issues, apply these rules to the recommendations and the final synthesis:
+
+- Never make a manual review, walkthrough, playtest or unjudged "feel" check a prerequisite for a downstream phase or issue.
+- An implementation issue closes when its code lands and its automated checks and review pass. It never stays open for a manual check.
+- A human-judgment check goes in a separate, optional follow-up issue. Open one only for critical feel or visual items. A chain of dependent issues gets one combined check at the end, with a few focused stops.
+- That follow-up issue never blocks downstream work.
+
+## 8. Close on shared understanding
 
 The interview is complete only when:
 

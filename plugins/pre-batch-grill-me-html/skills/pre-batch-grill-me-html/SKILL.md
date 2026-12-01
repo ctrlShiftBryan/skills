@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Reach a genuinely shared understanding by treating the problem as a decision tree — but instead of interviewing one frontier per turn, pre-generate the **whole interview** by assuming the recommended answer at every step, and deliver all rounds as one HTML form. The form knows the dependency graph: when the user deviates from a recommendation, every question that assumed it locks itself, and the returned prompt tells you exactly what to rebuild.
 
-Do not implement, publish, or otherwise act on the resulting design until a clean pass returns and the user confirms the final shared understanding; confirmation then runs the hand-off in step 8.
+Do not implement, publish, or otherwise act on the resulting design until a clean pass returns and the user confirms the final shared understanding; confirmation then runs the hand-off in step 9.
 
 ## 1. Frame the design tree
 
@@ -69,11 +69,13 @@ Keep the template's validation: it rejects duplicate IDs, unknown prerequisites,
 
 JSON-encode all substituted values, and serialize `__ROUNDS_JSON__` (and `__TOPIC__`) with `&`, `<`, `>` escaped as `\u0026`, `\u003c`, `\u003e` so no `</script>` can terminate the inline script (mockup HTML makes this easy to violate). Example: `json.dumps(rounds).replace('&','\\u0026').replace('<','\\u003c').replace('>','\\u003e')`.
 
-Write the result to `/tmp/pre-batch-grill-me-html-<topic-slug>-pass-<n>.html`. After generating, verify the inline script parses — e.g. extract it and run `node --check` — before opening. Open it with the platform's local file opener (`open` on macOS, `xdg-open` on Linux). If opening is unavailable, give the user the path.
+Write the result to `/tmp/pre-batch-grill-me-html-<topic-slug>-pass-<n>.html`. After generating, verify the inline script parses — e.g. extract it and run `node --check` — before sharing it.
+
+Give the user a clickable Markdown link to the file's absolute path, such as `[pass 1](/tmp/pre-batch-grill-me-html-auth-pass-1.html)`. The link opens the form in the editor's side panel or a browser. Do not render the HTML inline in chat. When the user is at this machine, you may also open it with the local file opener (`open` on macOS, `xdg-open` on Linux). Render it inline only as a fallback, when the link cannot be opened.
 
 End the turn with:
 
-> Pass `<n>` is open — all `<r>` rounds pre-generated on the recommended path. Change anything you disagree with; dependent questions will lock themselves. Then **Copy prompt** and paste it back into this chat.
+> Pass `<n>` is open: [`<file name>`](<absolute path>) — all `<r>` rounds pre-generated on the recommended path. Change anything you disagree with; dependent questions will lock themselves. Then **Copy prompt** and paste it back into this chat.
 
 Do not ask more questions while the form is pending.
 
@@ -102,7 +104,16 @@ Treat comments as authoritative when they conflict with a selection; a conflicti
 3. Open pass `n+1` as a new all-rounds form. Settled decisions go in the settled panel and do not reappear as editable questions.
 4. Repeat until a pass comes back clean, then close as above.
 
-## 8. Confirm and hand off
+## 8. Keep manual checks off the critical path
+
+When the plan has phases or dependent issues, apply these rules to the recommendations and the final plan:
+
+- Never make a manual review, walkthrough, playtest or unjudged "feel" check a prerequisite for a downstream phase or issue.
+- An implementation issue closes when its code lands and its automated checks and review pass. It never stays open for a manual check.
+- A human-judgment check goes in a separate, optional follow-up issue. Open one only for critical feel or visual items. A chain of dependent issues gets one combined check at the end, with a few focused stops.
+- That follow-up issue never blocks downstream work.
+
+## 9. Confirm and hand off
 
 A change to the plan in the reply is a deviation: rebuild and open the next pass.
 
