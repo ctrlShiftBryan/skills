@@ -334,7 +334,8 @@
     letter-spacing: .09em;
     text-transform: uppercase;
   }
-  .stack-field input {
+  .stack-field input,
+  .stack-field select {
     display: block;
     width: 100%;
     margin-top: 6px;
@@ -347,7 +348,10 @@
     letter-spacing: 0;
     text-transform: none;
   }
-  .stack-field input:hover { border-color: var(--ink); }
+  .stack-field select { appearance: auto; cursor: pointer; }
+  .stack-field input:hover,
+  .stack-field select:hover { border-color: var(--ink); }
+  .stack-field [hidden] { display: none; }
   .stack-notes { margin-top: 14px; }
   dialog {
     width: min(680px, calc(100% - 32px));
@@ -412,14 +416,13 @@
   <section class="stack" id="stack" aria-labelledby="stackTitle">
     <p class="question-id"><span>Who builds the confirmed plan</span></p>
     <h2 id="stackTitle">Coordinator, builder and reviewer</h2>
-    <p class="context">Pre-filled with the defaults. Pick a suggestion or type any model, with its effort in brackets. Clear a field to use the default. Changes here never lock a question or force another pass.</p>
+    <p class="context">Set to the defaults. Pick another model from the list, or pick <b>Custom…</b> to type any model with its effort in brackets. Changes here never lock a question or force another pass.</p>
     <div class="stack-grid">
-      <label class="stack-field">Coordinator<input id="stackCoordinator" type="text" list="stackSuggestions" autocomplete="off" placeholder="(default)"></label>
-      <label class="stack-field">Builder<input id="stackBuilder" type="text" list="stackSuggestions" autocomplete="off" placeholder="(default)"></label>
-      <label class="stack-field">Reviewer<input id="stackReviewer" type="text" list="stackSuggestions" autocomplete="off" placeholder="(default)"></label>
+      <label class="stack-field">Coordinator<select id="stackCoordinatorPick"></select><input id="stackCoordinator" type="text" autocomplete="off" placeholder="Model (effort)" hidden></label>
+      <label class="stack-field">Builder<select id="stackBuilderPick"></select><input id="stackBuilder" type="text" autocomplete="off" placeholder="Model (effort)" hidden></label>
+      <label class="stack-field">Reviewer<select id="stackReviewerPick"></select><input id="stackReviewer" type="text" autocomplete="off" placeholder="Model (effort)" hidden></label>
     </div>
     <label class="stack-field stack-notes">Stack notes (optional)<input id="stackNotes" type="text" autocomplete="off" placeholder="Extra routing rules for this plan…"></label>
-    <datalist id="stackSuggestions"></datalist>
   </section>
   <footer class="finish">
     <p>Done? Copy the prompt and paste it back into this chat.</p>
@@ -602,36 +605,67 @@ function esc(value) {
 }
 
 // ---- Execution stack ------------------------------------------------------
-// Missing or malformed STACK data falls back to empty inputs and no suggestions.
-// These inputs are read only by stackLines(); the lock logic never sees them.
+// Each role is a dropdown of the default plus the suggestions, then Custom…,
+// which shows a text input. Missing or malformed STACK data falls back to a
+// bare text input. These fields are read only by stackLines(); the lock logic
+// never sees them.
+const STACK_CUSTOM = '__custom__';
 const STACK_FIELDS = [
   { key: 'coordinator', label: 'Coordinator', id: 'stackCoordinator' },
   { key: 'builder', label: 'Builder', id: 'stackBuilder' },
   { key: 'reviewer', label: 'Reviewer', id: 'stackReviewer' },
   { key: 'notes', label: 'Notes', id: 'stackNotes' },
 ];
+function stackText(value) {
+  return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+}
 (function renderStack() {
   const stack = STACK && typeof STACK === 'object' ? STACK : {};
   const defaults = stack.defaults && typeof stack.defaults === 'object' ? stack.defaults : {};
+  const suggestions = Array.isArray(stack.suggestions)
+    ? stack.suggestions.filter(s => typeof s === 'string').map(s => s.trim()).filter(Boolean)
+    : [];
   STACK_FIELDS.forEach(field => {
-    const value = defaults[field.key];
-    document.getElementById(field.id).value =
-      typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-  });
-  const suggestions = Array.isArray(stack.suggestions) ? stack.suggestions : [];
-  const list = document.getElementById('stackSuggestions');
-  [...new Set(suggestions.filter(s => typeof s === 'string' && s.trim()).map(s => s.trim()))]
-    .forEach(value => {
+    const input = document.getElementById(field.id);
+    const fallback = stackText(defaults[field.key]);
+    const pick = document.getElementById(field.id + 'Pick');
+    if (!pick) { input.value = fallback; return; }
+    const models = [...new Set([fallback, ...suggestions].filter(Boolean))];
+    if (!models.length) {
+      pick.hidden = true;
+      input.hidden = false;
+      return;
+    }
+    if (!fallback) models.unshift('');
+    models.forEach(value => {
       const option = document.createElement('option');
       option.value = value;
-      list.appendChild(option);
+      option.textContent = !value ? '(default)' : value === fallback ? `${value} · default` : value;
+      pick.appendChild(option);
     });
+    const custom = document.createElement('option');
+    custom.value = STACK_CUSTOM;
+    custom.textContent = 'Custom…';
+    pick.appendChild(custom);
+    pick.value = fallback;
+    pick.addEventListener('change', () => {
+      input.hidden = pick.value !== STACK_CUSTOM;
+      if (!input.hidden) input.focus();
+    });
+  });
 })();
+
+function stackValue(field) {
+  const input = document.getElementById(field.id);
+  const pick = document.getElementById(field.id + 'Pick');
+  if (pick && !pick.hidden && pick.value !== STACK_CUSTOM) return pick.value.trim();
+  return input.value.trim();
+}
 
 function stackLines() {
   const lines = ['EXECUTION STACK:'];
   STACK_FIELDS.forEach(field => {
-    const value = document.getElementById(field.id).value.trim();
+    const value = stackValue(field);
     if (field.key === 'notes') {
       if (value) lines.push(`- ${field.label}: ${value}`);
     } else {

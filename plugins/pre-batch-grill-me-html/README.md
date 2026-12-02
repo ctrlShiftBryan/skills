@@ -15,8 +15,8 @@ The page embeds the dependency graph:
   answer to X — needs revisiting" — with only a comment box left editable.
   Comments never lock anything. Re-picking the recommendation unlocks.
 - An **Execution stack** card below the last round picks who builds the plan:
-  Coordinator, Builder and Reviewer fields with model suggestions, plus optional
-  Stack notes. The agent fills the defaults and suggestions when it builds the
+  Coordinator, Builder and Reviewer dropdowns of model suggestions, each with a
+  Custom… entry for any other model, plus optional Stack notes. The agent fills the defaults and suggestions when it builds the
   form. Editing the card is never a deviation and locks nothing. Every returned
   prompt ends with an `EXECUTION STACK` block, and the next pass keeps your edits.
 - A **clean pass** returns one prompt with every answer; the agent then presents
