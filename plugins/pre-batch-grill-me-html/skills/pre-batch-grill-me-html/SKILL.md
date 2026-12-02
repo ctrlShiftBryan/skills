@@ -64,10 +64,20 @@ Read `assets/allrounds.html` from this skill's directory and replace every place
 - `__SETTLED_JSON__`: JSON array of concise settled-decision strings, or `[]`
 - `__SETTLED_IDS_JSON__`: JSON array of decision IDs settled before this pass, or `[]`
 - `__ROUNDS_JSON__`: the whole interview as a JSON **array of rounds**, each an array of question objects
+- `__STACK_JSON__`: the execution stack for the Execution stack card, as a JSON object or `null`:
+
+  ```json
+  {
+    "defaults": { "coordinator": "Model A (high)", "builder": "Model A (high)", "reviewer": "Model B (high)", "notes": "" },
+    "suggestions": ["Model A (high)", "Model B (high)", "Model C (medium)"]
+  }
+  ```
+
+  The names above are placeholders. Fill `defaults` from the repo's `AGENTS.md` build and review flow, else from your own model setup. Fill `suggestions` with the models actually available to you now, each with its effort in brackets. Never invent a model. On pass 1 use the defaults. On pass `n+1` after a deviated pass, set `defaults` to the submitted EXECUTION STACK values; a role that came back `(default)` gets the original default. Use `null` when you know of no stack; the card then shows empty fields.
 
 Keep the template's validation: it rejects duplicate IDs, unknown prerequisites, same-round prerequisites, and forward references — do not bypass it.
 
-JSON-encode all substituted values, and serialize `__ROUNDS_JSON__` (and `__TOPIC__`) with `&`, `<`, `>` escaped as `\u0026`, `\u003c`, `\u003e` so no `</script>` can terminate the inline script (mockup HTML makes this easy to violate). Example: `json.dumps(rounds).replace('&','\\u0026').replace('<','\\u003c').replace('>','\\u003e')`.
+JSON-encode all substituted values, and serialize `__ROUNDS_JSON__`, `__STACK_JSON__` and `__TOPIC__` with `&`, `<`, `>` escaped as `\u0026`, `\u003c`, `\u003e` so no `</script>` can terminate the inline script (mockup HTML makes this easy to violate). Example: `json.dumps(rounds).replace('&','\\u0026').replace('<','\\u003c').replace('>','\\u003e')`.
 
 Write the result to `/tmp/pre-batch-grill-me-html-<topic-slug>-pass-<n>.html`. After generating, verify the inline script parses — e.g. extract it and run `node --check` — before sharing it.
 
@@ -86,22 +96,26 @@ The page enforces the design so the returned prompt is trustworthy:
 - **Deviation** = selecting a non-recommended option or `Other`. Comments never count as deviations.
 - A deviation locks the **full transitive closure** of its dependents: grayed, inputs disabled, labeled "Impacted by your answer to `<id>` — needs revisiting", comment box still editable. Re-selecting the recommendation unlocks them.
 - A deviated question that is itself downstream of another deviation counts as impacted, not deviated.
-- Clean pass prompt: every answer by round, plus an instruction to present the final synthesis.
-- Deviated pass prompt: three sections — DEVIATIONS, IMPACTED (with assumed-now-invalid answers and comments), CONFIRMED — plus a rebuild instruction.
+- The **Execution stack** card sits below the last round: Coordinator, Builder and Reviewer inputs with shared suggestions, plus optional Stack notes. Editing it is never a deviation and locks nothing.
+- Clean pass prompt: every answer by round, the EXECUTION STACK block, plus an instruction to present the final synthesis.
+- Deviated pass prompt: three sections — DEVIATIONS, IMPACTED (with assumed-now-invalid answers and comments), CONFIRMED — then the EXECUTION STACK block and a rebuild instruction.
+- The EXECUTION STACK block lists `Coordinator`, `Builder` and `Reviewer`. A blank role reads `(default)`. A `Notes` line appears only when Stack notes is filled.
 
 ## 7. Process the returned pass
 
 Treat comments as authoritative when they conflict with a selection; a conflicting comment on a confirmed answer can reopen its subtree even though the form did not lock it.
 
-**Clean pass** (no deviations, no impacted): present a concise final synthesis — goal and boundaries, decisions and consequences, exclusions and deferred work, remaining risks — and end the turn with:
+**Clean pass** (no deviations, no impacted): present a concise final synthesis — goal and boundaries, decisions and consequences, exclusions and deferred work, remaining risks, and the **Execution stack** (coordinator, builder, reviewer, and notes when set) — and end the turn with:
 
-> Reply **confirm implement** to file this plan and hand it to an Opus coordinator that builds it while you're away, or **confirm later** to file it and stop here.
+> Reply **confirm implement** to file this plan and hand it to a `<coordinator>` coordinator that builds it while you're away, or **confirm later** to file it and stop here.
+
+Fill `<coordinator>` with the Coordinator from the EXECUTION STACK. When it reads `(default)`, name the default coordinator from `__STACK_JSON__`, or write "the default coordinator" when there is none.
 
 **Deviated pass**: 
 
 1. Move CONFIRMED and DEVIATIONS decisions to settled (deviations settle with their new answers).
 2. Rebuild the invalidated part of the tree: re-run steps 2–3 for the impacted and still-open branches, honoring every comment left on locked questions.
-3. Open pass `n+1` as a new all-rounds form. Settled decisions go in the settled panel and do not reappear as editable questions.
+3. Open pass `n+1` as a new all-rounds form. Settled decisions go in the settled panel and do not reappear as editable questions. Pre-fill its `__STACK_JSON__` defaults from the submitted EXECUTION STACK.
 4. Repeat until a pass comes back clean, then close as above.
 
 ## 8. Keep manual checks off the critical path
@@ -117,6 +131,6 @@ When the plan has phases or dependent issues, apply these rules to the recommend
 
 A change to the plan in the reply is a deviation: rebuild and open the next pass.
 
-Any confirmation ("confirm implement", "confirm later", a bare "confirm", "go, I'm AFK") runs the `publish-plan` skill with the confirmed plan, its decisions grouped by round. That skill reads implement or later, files the plan doc and the phase-checklist issue on the repo's forge, then starts the coordinator or closes.
+Any confirmation ("confirm implement", "confirm later", a bare "confirm", "go, I'm AFK") runs the `publish-plan` skill with the confirmed plan, its decisions grouped by round, and its Execution stack. That skill reads implement or later, files the plan doc and the phase-checklist issue on the repo's forge, then starts the coordinator or closes.
 
-Without `publish-plan`: commit one self-contained HTML plan to the repo's `ai-docs` branch at `plans/<YYYY-MM-DD>-<slug>.html`, open an issue with a three-line summary, the doc URL and one `- [ ]` item per phase, and reply with both URLs.
+Without `publish-plan`: commit one self-contained HTML plan to the repo's `ai-docs` branch at `plans/<YYYY-MM-DD>-<slug>.html`, open an issue with a three-line summary, the doc URL, the Execution stack and one `- [ ]` item per phase, and reply with both URLs.
