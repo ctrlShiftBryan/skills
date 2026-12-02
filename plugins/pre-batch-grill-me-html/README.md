@@ -14,13 +14,18 @@ The page embeds the dependency graph:
   transitive closure of dependent questions locks read-only — "Impacted by your
   answer to X — needs revisiting" — with only a comment box left editable.
   Comments never lock anything. Re-picking the recommendation unlocks.
+- An **Execution stack** card below the last round picks who builds the plan:
+  Coordinator, Builder and Reviewer fields with model suggestions, plus optional
+  Stack notes. The agent fills the defaults and suggestions when it builds the
+  form. Editing the card is never a deviation and locks nothing. Every returned
+  prompt ends with an `EXECUTION STACK` block, and the next pass keeps your edits.
 - A **clean pass** returns one prompt with every answer; the agent then presents
-  a final synthesis for confirmation.
+  a final synthesis, Execution stack included, for confirmation.
 - **confirm implement** and **confirm later** hand off to the `publish-plan` skill
   (Bryan's private agent kit): it files a visual HTML plan on `ai-docs` and an issue
-  with a phase checklist on the repo's forge, then starts an Opus coordinator that
-  builds the plan, or stops. Without that skill, the plan doc and issue are filed
-  and both URLs returned.
+  with a phase checklist on the repo's forge, then starts the chosen coordinator
+  that builds the plan, or stops. Without that skill, the plan doc and issue are
+  filed and both URLs returned.
 - A **deviated pass** returns DEVIATIONS / IMPACTED / CONFIRMED sections; the
   agent settles what survived, re-runs pre-generation on the invalidated part of
   the tree, and opens the next pass. Repeat until clean.
