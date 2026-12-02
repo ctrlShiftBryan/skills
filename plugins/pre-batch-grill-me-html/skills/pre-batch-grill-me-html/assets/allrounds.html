@@ -349,6 +349,13 @@
     text-transform: none;
   }
   .stack-field select { appearance: auto; cursor: pointer; }
+  .stack-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .stack-pair select { margin-top: 0; }
   .stack-field input:hover,
   .stack-field select:hover { border-color: var(--ink); }
   .stack-field [hidden] { display: none; }
@@ -416,11 +423,11 @@
   <section class="stack" id="stack" aria-labelledby="stackTitle">
     <p class="question-id"><span>Who builds the confirmed plan</span></p>
     <h2 id="stackTitle">Coordinator, builder and reviewer</h2>
-    <p class="context">Set to the defaults. Pick another model from the list, or pick <b>Custom…</b> to type any model with its effort in brackets. Changes here never lock a question or force another pass.</p>
+    <p class="context">Set to the defaults. Pick a model and its effort for each role. Changes here never lock a question or force another pass.</p>
     <div class="stack-grid">
-      <label class="stack-field">Coordinator<select id="stackCoordinatorPick"></select><input id="stackCoordinator" type="text" autocomplete="off" placeholder="Model (effort)" hidden></label>
-      <label class="stack-field">Builder<select id="stackBuilderPick"></select><input id="stackBuilder" type="text" autocomplete="off" placeholder="Model (effort)" hidden></label>
-      <label class="stack-field">Reviewer<select id="stackReviewerPick"></select><input id="stackReviewer" type="text" autocomplete="off" placeholder="Model (effort)" hidden></label>
+      <div class="stack-field">Coordinator<div class="stack-pair" id="stackCoordinatorPair"><select id="stackCoordinatorModel" aria-label="Coordinator model"></select><select id="stackCoordinatorEffort" aria-label="Coordinator effort"></select></div><input id="stackCoordinator" type="text" autocomplete="off" placeholder="Model (effort)" aria-label="Coordinator" hidden></div>
+      <div class="stack-field">Builder<div class="stack-pair" id="stackBuilderPair"><select id="stackBuilderModel" aria-label="Builder model"></select><select id="stackBuilderEffort" aria-label="Builder effort"></select></div><input id="stackBuilder" type="text" autocomplete="off" placeholder="Model (effort)" aria-label="Builder" hidden></div>
+      <div class="stack-field">Reviewer<div class="stack-pair" id="stackReviewerPair"><select id="stackReviewerModel" aria-label="Reviewer model"></select><select id="stackReviewerEffort" aria-label="Reviewer effort"></select></div><input id="stackReviewer" type="text" autocomplete="off" placeholder="Model (effort)" aria-label="Reviewer" hidden></div>
     </div>
     <label class="stack-field stack-notes">Stack notes (optional)<input id="stackNotes" type="text" autocomplete="off" placeholder="Extra routing rules for this plan…"></label>
   </section>
@@ -445,8 +452,9 @@ const SETTLED_IDS = new Set(__SETTLED_IDS_JSON__);
 // questions. Later rounds were generated assuming the recommended answer to
 // every earlier question — that assumption is what deviation-locking protects.
 const ROUNDS = __ROUNDS_JSON__;
-// Execution stack: { defaults: { coordinator, builder, reviewer, notes },
-// suggestions: [string] }, or null. It never takes part in deviation-locking.
+// Execution stack: { defaults: { coordinator: { model, effort }, builder,
+// reviewer, notes }, models: [{ label, efforts: [string], defaultEffort }] },
+// or null. It never takes part in deviation-locking.
 const STACK = __STACK_JSON__;
 
 document.getElementById('topic').textContent = TOPIC;
@@ -605,11 +613,10 @@ function esc(value) {
 }
 
 // ---- Execution stack ------------------------------------------------------
-// Each role is a dropdown of the default plus the suggestions, then Custom…,
-// which shows a text input. Missing or malformed STACK data falls back to a
-// bare text input. These fields are read only by stackLines(); the lock logic
-// never sees them.
-const STACK_CUSTOM = '__custom__';
+// Each role is two dropdowns: a model from STACK.models, then an effort from
+// that model's efforts. Missing or malformed STACK data falls back to a plain
+// text input per role. These fields are read only by stackLines(); the lock
+// logic never sees them.
 const STACK_FIELDS = [
   { key: 'coordinator', label: 'Coordinator', id: 'stackCoordinator' },
   { key: 'builder', label: 'Builder', id: 'stackBuilder' },
@@ -619,47 +626,86 @@ const STACK_FIELDS = [
 function stackText(value) {
   return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
 }
+// A role default is { model, effort } or a "Model (effort)" string.
+function stackRole(value) {
+  if (value && typeof value === 'object') {
+    return { model: stackText(value.model), effort: stackText(value.effort) };
+  }
+  const text = stackText(value);
+  const match = text.match(/^(.*\S)\s*\(([^()]*)\)$/);
+  return match ? { model: match[1], effort: match[2].trim() } : { model: text, effort: '' };
+}
+function stackModels(stack) {
+  const seen = new Map();
+  (Array.isArray(stack.models) ? stack.models : []).forEach(entry => {
+    const label = stackText(entry && typeof entry === 'object' ? entry.label : entry);
+    if (!label || seen.has(label)) return;
+    const efforts = entry && typeof entry === 'object' && Array.isArray(entry.efforts)
+      ? [...new Set(entry.efforts.map(stackText).filter(Boolean))]
+      : [];
+    const preferred = stackText(entry && entry.defaultEffort);
+    seen.set(label, { label, efforts, defaultEffort: efforts.includes(preferred) ? preferred : '' });
+  });
+  return seen;
+}
+function fillSelect(select, values, labelFor) {
+  select.replaceChildren(...values.map(value => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = labelFor ? labelFor(value) : value;
+    return option;
+  }));
+}
 (function renderStack() {
   const stack = STACK && typeof STACK === 'object' ? STACK : {};
   const defaults = stack.defaults && typeof stack.defaults === 'object' ? stack.defaults : {};
-  const suggestions = Array.isArray(stack.suggestions)
-    ? stack.suggestions.filter(s => typeof s === 'string').map(s => s.trim()).filter(Boolean)
-    : [];
-  STACK_FIELDS.forEach(field => {
+  const models = stackModels(stack);
+  document.getElementById('stackNotes').value = stackText(defaults.notes);
+  STACK_FIELDS.filter(field => field.key !== 'notes').forEach(field => {
     const input = document.getElementById(field.id);
-    const fallback = stackText(defaults[field.key]);
-    const pick = document.getElementById(field.id + 'Pick');
-    if (!pick) { input.value = fallback; return; }
-    const models = [...new Set([fallback, ...suggestions].filter(Boolean))];
-    if (!models.length) {
-      pick.hidden = true;
+    const pair = document.getElementById(field.id + 'Pair');
+    const modelSelect = document.getElementById(field.id + 'Model');
+    const effortSelect = document.getElementById(field.id + 'Effort');
+    const fallback = stackRole(defaults[field.key]);
+    if (!models.size) {
+      pair.hidden = true;
       input.hidden = false;
+      input.value = fallback.effort ? `${fallback.model} (${fallback.effort})` : fallback.model;
       return;
     }
-    if (!fallback) models.unshift('');
-    models.forEach(value => {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = !value ? '(default)' : value === fallback ? `${value} · default` : value;
-      pick.appendChild(option);
-    });
-    const custom = document.createElement('option');
-    custom.value = STACK_CUSTOM;
-    custom.textContent = 'Custom…';
-    pick.appendChild(custom);
-    pick.value = fallback;
-    pick.addEventListener('change', () => {
-      input.hidden = pick.value !== STACK_CUSTOM;
-      if (!input.hidden) input.focus();
-    });
+    const roleModels = new Map(models);
+    if (fallback.model && !roleModels.has(fallback.model)) {
+      roleModels.set(fallback.model, { label: fallback.model, efforts: fallback.effort ? [fallback.effort] : [], defaultEffort: fallback.effort });
+    }
+    const labels = [...roleModels.keys()];
+    if (!fallback.model) labels.unshift('');
+    fillSelect(modelSelect, labels, value =>
+      !value ? '(default)' : value === fallback.model ? `${value} · default` : value);
+    modelSelect.value = fallback.model;
+    function syncEffort(wanted) {
+      const model = roleModels.get(modelSelect.value);
+      const efforts = model ? model.efforts : [];
+      fillSelect(effortSelect, efforts);
+      effortSelect.hidden = !efforts.length;
+      const keep = efforts.includes(effortSelect.dataset.last) ? effortSelect.dataset.last : '';
+      effortSelect.value = [wanted, keep, model && model.defaultEffort, 'high', efforts[0]]
+        .find(value => value && efforts.includes(value)) || '';
+      effortSelect.dataset.last = effortSelect.value;
+    }
+    syncEffort(modelSelect.value === fallback.model ? fallback.effort : '');
+    modelSelect.addEventListener('change', () => syncEffort(''));
+    effortSelect.addEventListener('change', () => { effortSelect.dataset.last = effortSelect.value; });
   });
 })();
 
 function stackValue(field) {
   const input = document.getElementById(field.id);
-  const pick = document.getElementById(field.id + 'Pick');
-  if (pick && !pick.hidden && pick.value !== STACK_CUSTOM) return pick.value.trim();
-  return input.value.trim();
+  const pair = document.getElementById(field.id + 'Pair');
+  if (!pair || pair.hidden) return input.value.trim();
+  const model = document.getElementById(field.id + 'Model').value.trim();
+  const effortSelect = document.getElementById(field.id + 'Effort');
+  const effort = effortSelect.hidden ? '' : effortSelect.value.trim();
+  return model && effort ? `${model} (${effort})` : model;
 }
 
 function stackLines() {

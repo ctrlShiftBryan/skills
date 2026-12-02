@@ -68,12 +68,20 @@ Read `assets/allrounds.html` from this skill's directory and replace every place
 
   ```json
   {
-    "defaults": { "coordinator": "Model A (high)", "builder": "Model A (high)", "reviewer": "Model B (high)", "notes": "" },
-    "suggestions": ["Model A (high)", "Model B (high)", "Model C (medium)"]
+    "defaults": {
+      "coordinator": { "model": "Model A", "effort": "high" },
+      "builder": { "model": "Model A", "effort": "high" },
+      "reviewer": { "model": "Model B", "effort": "high" },
+      "notes": ""
+    },
+    "models": [
+      { "label": "Model A", "efforts": ["low", "medium", "high", "max"], "defaultEffort": "high" },
+      { "label": "Model B", "efforts": ["low", "medium", "high"] }
+    ]
   }
   ```
 
-  The names above are placeholders. Fill `defaults` from the repo's `AGENTS.md` build and review flow, else from your own model setup. Fill `suggestions` with the models actually available to you now, each with its effort in brackets. Never invent a model. On pass 1 use the defaults. On pass `n+1` after a deviated pass, set `defaults` to the submitted EXECUTION STACK values; a role that came back `(default)` gets the original default. Each role is a dropdown of its default plus every suggestion, so an empty `suggestions` list leaves nothing to pick. Use `null` when you know of no stack; the card then shows plain text fields.
+  The names above are placeholders. When a skill or `AGENTS.md` in your setup defines a stack catalog, copy its `defaults` and `models` exactly. Otherwise fill `defaults` from the repo's `AGENTS.md` build and review flow, and `models` with the models actually available to you now, each with its effort levels. Never invent a model. Extra keys on a model entry are ignored. Each role shows two dropdowns: a model from `models`, then an effort from that model's `efforts`. A default that is not in `models` is still offered for its role. On pass 1 use the defaults. On pass `n+1` after a deviated pass, set `defaults` to the submitted EXECUTION STACK values (`Model (effort)` splits into `model` and `effort`); a role that came back `(default)` gets the original default. Use `null` when you know of no stack; the card then shows plain text fields.
 
 Keep the template's validation: it rejects duplicate IDs, unknown prerequisites, same-round prerequisites, and forward references — do not bypass it.
 
@@ -96,7 +104,7 @@ The page enforces the design so the returned prompt is trustworthy:
 - **Deviation** = selecting a non-recommended option or `Other`. Comments never count as deviations.
 - A deviation locks the **full transitive closure** of its dependents: grayed, inputs disabled, labeled "Impacted by your answer to `<id>` — needs revisiting", comment box still editable. Re-selecting the recommendation unlocks them.
 - A deviated question that is itself downstream of another deviation counts as impacted, not deviated.
-- The **Execution stack** card sits below the last round: Coordinator, Builder and Reviewer dropdowns of the suggestions, each with a **Custom…** entry that opens a text field, plus optional Stack notes. Editing it is never a deviation and locks nothing.
+- The **Execution stack** card sits below the last round: a model dropdown and an effort dropdown for each of Coordinator, Builder and Reviewer, plus optional Stack notes. Editing it is never a deviation and locks nothing.
 - Clean pass prompt: every answer by round, the EXECUTION STACK block, plus an instruction to present the final synthesis.
 - Deviated pass prompt: three sections — DEVIATIONS, IMPACTED (with assumed-now-invalid answers and comments), CONFIRMED — then the EXECUTION STACK block and a rebuild instruction.
 - The EXECUTION STACK block lists `Coordinator`, `Builder` and `Reviewer`. A blank role reads `(default)`. A `Notes` line appears only when Stack notes is filled.
