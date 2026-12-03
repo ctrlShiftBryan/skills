@@ -861,7 +861,7 @@ function buildPrompt() {
   lines.push(
     'Treat comments as authoritative where they conflict with a selection.',
     'The deviations above invalidated part of the pre-generated tree. Move the confirmed and deviated decisions to settled,',
-    're-run pre-generation for the impacted and still-open branches from these answers, and open the next all-rounds pass',
+    're-run pre-generation for the impacted and still-open branches from these answers, and share the next all-rounds pass',
     'with its execution stack pre-filled from the EXECUTION STACK above.'
   );
   return lines.join('\n').trim() + '\n';

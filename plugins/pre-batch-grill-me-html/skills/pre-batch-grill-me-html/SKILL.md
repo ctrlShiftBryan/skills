@@ -54,7 +54,7 @@ The template adds an `Other` option and an **Additional comments** box to every 
 
 For visual or spatial decisions (layouts, widgets, navigation), attach an optional `mockup` — `{ "html": "...", "height": 220, "caption": "..." }` — on the question or on individual options. Mockup HTML must be fully self-contained (inline CSS/JS, no network); it renders in a sandboxed iframe. Every option label must still stand alone in the text-only prompt.
 
-## 5. Build and open the all-rounds form
+## 5. Build and share the all-rounds form
 
 Read `assets/allrounds.html` from this skill's directory and replace every placeholder:
 
@@ -89,11 +89,11 @@ JSON-encode all substituted values, and serialize `__ROUNDS_JSON__`, `__STACK_JS
 
 Write the result to `/tmp/pre-batch-grill-me-html-<topic-slug>-pass-<n>.html`. After generating, verify the inline script parses — e.g. extract it and run `node --check` — before sharing it.
 
-Give the user a clickable Markdown link to the file's absolute path, such as `[pass 1](/tmp/pre-batch-grill-me-html-auth-pass-1.html)`. The link opens the form in the editor's side panel or a browser. Do not render the HTML inline in chat. When the user is at this machine, you may also open it with the local file opener (`open` on macOS, `xdg-open` on Linux). Render it inline only as a fallback, when the link cannot be opened.
+Deliver the form as a clickable Markdown `file://` link only — for example `[pre-batch-grill-me-html-auth-pass-1.html](file:///tmp/pre-batch-grill-me-html-auth-pass-1.html)`. Assume the user is in T3 Code (possibly on a remote environment), where clicking the file link opens the HTML form in the side panel directly. Do not open the file (`open`, `xdg-open`, `preview_open`), do not start a local HTTP server, and do not render the HTML inline in chat (`html_render`).
 
 End the turn with:
 
-> Pass `<n>` is open: [`<file name>`](<absolute path>) — all `<r>` rounds pre-generated on the recommended path. Change anything you disagree with; dependent questions will lock themselves. Then **Copy prompt** and paste it back into this chat.
+> Pass `<n>` is ready: [<file name>](file://<absolute path>) — all `<r>` rounds pre-generated on the recommended path. Change anything you disagree with; dependent questions will lock themselves. Then **Copy prompt** and paste it back into this chat.
 
 Do not ask more questions while the form is pending.
 
@@ -123,7 +123,7 @@ Fill `<coordinator>` with the Coordinator from the EXECUTION STACK. When it read
 
 1. Move CONFIRMED and DEVIATIONS decisions to settled (deviations settle with their new answers).
 2. Rebuild the invalidated part of the tree: re-run steps 2–3 for the impacted and still-open branches, honoring every comment left on locked questions.
-3. Open pass `n+1` as a new all-rounds form. Settled decisions go in the settled panel and do not reappear as editable questions. Pre-fill its `__STACK_JSON__` defaults from the submitted EXECUTION STACK.
+3. Build and share pass `n+1` as a new all-rounds form. Settled decisions go in the settled panel and do not reappear as editable questions. Pre-fill its `__STACK_JSON__` defaults from the submitted EXECUTION STACK.
 4. Repeat until a pass comes back clean, then close as above.
 
 ## 8. Keep manual checks off the critical path
@@ -137,7 +137,7 @@ When the plan has phases or dependent issues, apply these rules to the recommend
 
 ## 9. Confirm and hand off
 
-A change to the plan in the reply is a deviation: rebuild and open the next pass.
+A change to the plan in the reply is a deviation: rebuild and share the next pass.
 
 Any confirmation ("confirm implement", "confirm later", a bare "confirm", "go, I'm AFK") runs the `publish-plan` skill with the confirmed plan, its decisions grouped by round, and its Execution stack. That skill reads implement or later, files the plan doc and the phase-checklist issue on the repo's forge, then starts the coordinator or closes.
 

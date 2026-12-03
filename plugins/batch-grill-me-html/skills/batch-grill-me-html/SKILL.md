@@ -102,7 +102,7 @@ question.prerequisites ⊆ decisions settled before this round
 
 Never satisfy the invariant by erasing a real dependency or declaring everything a root. The prerequisite list records the actual design tree.
 
-## 5. Build and open the HTML form
+## 5. Build and share the HTML form
 
 Read `assets/round.html` from this skill's directory and replace every placeholder:
 
@@ -145,7 +145,7 @@ JSON-encode all substituted values. Do not allow the literal string `</script>` 
 
 Write the result to `/tmp/batch-grill-me-html-<topic-slug>-round-<n>.html`.
 
-Give the user a clickable Markdown link to the file's absolute path, such as `[round 1](/tmp/batch-grill-me-html-auth-round-1.html)`. The link opens the form in the editor's side panel or a browser. Do not render the HTML inline in chat. When the user is at this machine, you may also open it with the local file opener (`open` on macOS, `xdg-open` on Linux). Render it inline only as a fallback, when the link cannot be opened.
+Deliver the form as a clickable Markdown `file://` link only — for example `[batch-grill-me-html-auth-round-1.html](file:///tmp/batch-grill-me-html-auth-round-1.html)`. Assume the user is in T3 Code (possibly on a remote environment), where clicking the file link opens the HTML form in the side panel directly. Do not open the file (`open`, `xdg-open`, `preview_open`), do not start a local HTTP server, and do not render the HTML inline in chat (`html_render`).
 
 The top of the page must contain a **Copy prompt** button. It must aggregate every selected answer, every `Other` value, and every non-empty additional comment into one prompt and copy that prompt to the clipboard, with a manual-copy fallback when clipboard access is unavailable.
 
@@ -153,7 +153,7 @@ The form must visibly tell the user to complete the round, click **Copy prompt**
 
 End every round with this exact response structure, filling in the round number:
 
-> Round `<n>` is open: [`<file name>`](<absolute path>). Complete the form, then **Copy prompt** and paste it back into this chat. I'll use your answers to update the design tree and open the next frontier.
+> Round `<n>` is ready: [<file name>](file://<absolute path>). Complete the form, then **Copy prompt** and paste it back into this chat. I'll use your answers to update the design tree and share the next frontier.
 
 Do not ask more questions while that form is pending.
 
@@ -167,7 +167,7 @@ The round arrives as one prompt — sent by the form's own button or pasted by t
 - If the answer makes a branch irrelevant, prune it explicitly.
 - Ask a chat follow-up only when the returned answer is internally contradictory and cannot be resolved from context.
 
-Then incorporate completed research, recompute the frontier, and open the next HTML round.
+Then incorporate completed research, recompute the frontier, and share the next HTML round.
 
 ## 7. Keep manual checks off the critical path
 
