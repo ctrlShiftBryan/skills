@@ -1,6 +1,6 @@
 ---
 name: pre-batch-grill-me-html
-description: Pre-generate an entire dependency-aware design interview and deliver it as one all-rounds HTML form. Walks the recommended-answer path to full depth up-front (research included), embeds the dependency graph so deviations lock their downstream questions live in the page, and loops rebuild passes until a clean pass closes on confirmed shared understanding. Use only when the user explicitly invokes `pre-batch-grill-me-html`, says "pre-batch grill me", or clearly asks for this exact pre-generated HTML grilling workflow; do not start it during ordinary planning or clarification.
+description: Pre-generate an entire dependency-aware design interview and deliver it as one all-rounds HTML form. Walks the recommended-answer path to full depth up-front (research included), embeds the dependency graph so deviations lock their downstream questions live in the page, and loops rebuild passes until an aligned pass closes on confirmed shared understanding. Use only when the user explicitly invokes `pre-batch-grill-me-html`, says "pre-batch grill me", or clearly asks for this exact pre-generated HTML grilling workflow; do not start it during ordinary planning or clarification.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Reach a genuinely shared understanding by treating the problem as a decision tree — but instead of interviewing one frontier per turn, pre-generate the **whole interview** by assuming the recommended answer at every step, and deliver all rounds as one HTML form. The form knows the dependency graph: when the user deviates from a recommendation, every question that assumed it locks itself, and the returned prompt tells you exactly what to rebuild.
 
-Do not implement, publish, or otherwise act on the resulting design until a clean pass returns and the user confirms the final shared understanding; confirmation then runs the hand-off in step 9.
+Do not implement, publish, or otherwise act on the resulting design until an aligned pass returns and the user confirms (either via the form's **When aligned** choice or in chat); confirmation then runs the hand-off in step 9.
 
 ## 1. Frame the design tree
 
@@ -72,7 +72,8 @@ Read `assets/allrounds.html` from this skill's directory and replace every place
       "coordinator": { "model": "Model A", "effort": "high" },
       "builder": { "model": "Model A", "effort": "high" },
       "reviewer": { "model": "Model B", "effort": "high" },
-      "notes": ""
+      "notes": "",
+      "confirm": "implement"
     },
     "models": [
       { "label": "Model A", "efforts": ["low", "medium", "high", "max"], "defaultEffort": "high" },
@@ -81,7 +82,7 @@ Read `assets/allrounds.html` from this skill's directory and replace every place
   }
   ```
 
-  The names above are placeholders. When a skill or `AGENTS.md` in your setup defines a stack catalog, copy its `models` exactly; otherwise fill `models` with the models actually available to you now, each with its effort levels. Fill each role in `defaults` from the repo's `AGENTS.md` build and review flow, else from the catalog's defaults or your own model setup. Never invent a model. Extra keys on a model entry are ignored. Each role shows two dropdowns: a model from `models`, then an effort from that model's `efforts`. A default that is not in `models` is still offered for its role. On pass 1 use the defaults. On pass `n+1` after a deviated pass, set `defaults` to the submitted EXECUTION STACK values (`Model (effort)` splits into `model` and `effort`); a role that came back `(default)` gets the original default. Use `null` when you know of no stack; the card then shows plain text fields.
+  The names above are placeholders. When a skill or `AGENTS.md` in your setup defines a stack catalog, copy its `models` exactly; otherwise fill `models` with the models actually available to you now, each with its effort levels. Fill each role in `defaults` from the repo's `AGENTS.md` build and review flow, else from the catalog's defaults or your own model setup. Never invent a model. Extra keys on a model entry are ignored. Each role shows two dropdowns: a model from `models`, then an effort from that model's `efforts`. A default that is not in `models` is still offered for its role. `defaults.confirm` sets the **When aligned** radio (`"implement"` or `"later"`; defaults to `"implement"` when omitted). On pass 1 use the defaults. On pass `n+1` after a deviated pass, set `defaults` to the submitted EXECUTION STACK values (`Model (effort)` splits into `model` and `effort`) and set `defaults.confirm` from the submitted `CONFIRMATION` line (`implement` or `later`); a role that came back `(default)` gets the original default. Use `null` when you know of no stack; the card then shows plain text fields and keeps the **When aligned** radio defaulting to `Confirm implement`.
 
 Keep the template's validation: it rejects duplicate IDs, unknown prerequisites, same-round prerequisites, and forward references — do not bypass it.
 
@@ -104,27 +105,34 @@ The page enforces the design so the returned prompt is trustworthy:
 - **Deviation** = selecting a non-recommended option or `Other`. Comments never count as deviations.
 - A deviation locks the **full transitive closure** of its dependents: grayed, inputs disabled, labeled "Impacted by your answer to `<id>` — needs revisiting", comment box still editable. Re-selecting the recommendation unlocks them.
 - A deviated question that is itself downstream of another deviation counts as impacted, not deviated.
-- The **Execution stack** card sits below the last round: a model dropdown and an effort dropdown for each of Coordinator, Builder and Reviewer, plus optional Stack notes. Editing it is never a deviation and locks nothing.
-- Clean pass prompt: every answer by round, the EXECUTION STACK block, plus an instruction to present the final synthesis.
-- Deviated pass prompt: three sections — DEVIATIONS, IMPACTED (with assumed-now-invalid answers and comments), CONFIRMED — then the EXECUTION STACK block and a rebuild instruction.
-- The EXECUTION STACK block lists `Coordinator`, `Builder` and `Reviewer`. A blank role reads `(default)`. A `Notes` line appears only when Stack notes is filled.
+- The **Execution stack** card sits below the last round: a model dropdown and an effort dropdown for each of Coordinator, Builder and Reviewer, optional Stack notes, and a **When aligned** radio (`Confirm implement` or `Confirm later`, defaulting to `Confirm implement`). Editing it is never a deviation and locks nothing.
+- Clean pass prompt (no deviations, no impacted): every answer by round, `EXECUTION STACK`, `CONFIRMATION`, plus an instruction to synthesize and run the chosen confirmation hand-off immediately unless a comment reopens an unresolved decision.
+- Unimpacted-deviations prompt (deviations present, 0 impacted): DEVIATIONS and CONFIRMED sections, `EXECUTION STACK`, `CONFIRMATION`, plus an instruction to synthesize and run the chosen confirmation hand-off immediately when the deviations and comments open no new unresolved decisions — otherwise rebuild.
+- Impacted-deviations prompt (impacted questions present): three sections — DEVIATIONS, IMPACTED (with assumed-now-invalid answers and comments), CONFIRMED — then `EXECUTION STACK`, `CONFIRMATION`, and a rebuild instruction (do not file or implement yet).
+- The EXECUTION STACK block lists `Coordinator`, `Builder` and `Reviewer`. A blank role reads `(default)`. A `Notes` line appears only when Stack notes is filled. The `CONFIRMATION` line sits right after it as `CONFIRMATION: confirm implement` or `CONFIRMATION: confirm later`.
 
 ## 7. Process the returned pass
 
 Treat comments as authoritative when they conflict with a selection; a conflicting comment on a confirmed answer can reopen its subtree even though the form did not lock it.
 
-**Clean pass** (no deviations, no impacted): present a concise final synthesis — goal and boundaries, decisions and consequences, exclusions and deferred work, remaining risks, and the **Execution stack** (coordinator, builder, reviewer, and notes when set) — and end the turn with:
+**Aligned pass** — either a clean pass (0 deviations, 0 impacted) or unimpacted deviations (deviations present, 0 impacted) where neither the deviated answers nor any comments open a new unresolved decision:
 
-> Reply **confirm implement** to file this plan and hand it to a `<coordinator>` coordinator that builds it while you're away, or **confirm later** to file it and stop here.
+1. Settle every answered decision (using the user's deviated answers and authoritative comments).
+2. Present a concise final synthesis — goal and boundaries, decisions and consequences, exclusions and deferred work, remaining risks, and the **Execution stack** (coordinator, builder, reviewer, and notes when set).
+3. If the returned prompt includes `CONFIRMATION: confirm implement` or `CONFIRMATION: confirm later`, treat that as the user's confirmation and run step 9 (`publish-plan`) immediately in the same turn — do not wait for another confirmation reply.
+4. Only when no `CONFIRMATION` line is present, end the turn with:
 
-Fill `<coordinator>` with the Coordinator from the EXECUTION STACK. When it reads `(default)`, name the default coordinator from `__STACK_JSON__`, or write "the default coordinator" when there is none.
+   > Reply **confirm implement** to file this plan and hand it to a `<coordinator>` coordinator that builds it while you're away, or **confirm later** to file it and stop here.
 
-**Deviated pass**: 
+   Fill `<coordinator>` with the Coordinator from the EXECUTION STACK. When it reads `(default)`, name the default coordinator from `__STACK_JSON__`, or write "the default coordinator" when there is none.
 
-1. Move CONFIRMED and DEVIATIONS decisions to settled (deviations settle with their new answers).
-2. Rebuild the invalidated part of the tree: re-run steps 2–3 for the impacted and still-open branches, honoring every comment left on locked questions.
-3. Build and share pass `n+1` as a new all-rounds form. Settled decisions go in the settled panel and do not reappear as editable questions. Pre-fill its `__STACK_JSON__` defaults from the submitted EXECUTION STACK.
-4. Repeat until a pass comes back clean, then close as above.
+**Needs rebuild** — either impacted questions are present (`IMPACTED` non-empty), or an unimpacted deviation or comment opens a new unresolved decision:
+
+1. Do not implement or file the plan yet.
+2. Move CONFIRMED and DEVIATIONS decisions to settled (deviations settle with their new answers).
+3. Rebuild the invalidated or newly opened part of the tree: re-run steps 2–3 for the impacted and still-open branches, honoring every comment left on locked questions.
+4. Build and share pass `n+1` as a new all-rounds form. Settled decisions go in the settled panel and do not reappear as editable questions. Pre-fill its `__STACK_JSON__` defaults from the submitted `EXECUTION STACK` and `CONFIRMATION`.
+5. Repeat until a pass comes back aligned, then close as above.
 
 ## 8. Keep manual checks off the critical path
 
@@ -137,8 +145,8 @@ When the plan has phases or dependent issues, apply these rules to the recommend
 
 ## 9. Confirm and hand off
 
-A change to the plan in the reply is a deviation: rebuild and share the next pass.
+A change to the plan in a reply that opens unresolved decisions is a deviation: rebuild and share the next pass.
 
-Any confirmation ("confirm implement", "confirm later", a bare "confirm", "go, I'm AFK") runs the `publish-plan` skill with the confirmed plan, its decisions grouped by round, and its Execution stack. That skill reads implement or later, files the plan doc and the phase-checklist issue on the repo's forge, then starts the coordinator or closes.
+Any confirmation — `CONFIRMATION: confirm implement` or `CONFIRMATION: confirm later` on an aligned form pass, or a chat reply ("confirm implement", "confirm later", a bare "confirm", "go, I'm AFK") — runs the `publish-plan` skill with the confirmed plan, its decisions grouped by round, and its Execution stack. That skill reads implement or later, files the plan doc and the phase-checklist issue on the repo's forge, then starts the coordinator or closes.
 
 Without `publish-plan`: commit one self-contained HTML plan to the repo's `ai-docs` branch at `plans/<YYYY-MM-DD>-<slug>.html`, open an issue with a three-line summary, the doc URL, the Execution stack and one `- [ ]` item per phase, and reply with both URLs.
