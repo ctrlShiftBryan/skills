@@ -78,11 +78,18 @@ Read `assets/allrounds.html` from this skill's directory and replace every place
     "models": [
       { "label": "Model A", "efforts": ["low", "medium", "high", "max"], "defaultEffort": "high" },
       { "label": "Model B", "efforts": ["low", "medium", "high"] }
+    ],
+    "reviewerExtras": [
+      { "label": "Council", "efforts": ["default", "heavy"], "defaultEffort": "default" }
     ]
   }
   ```
 
-  The names above are placeholders. When a skill or `AGENTS.md` in your setup defines a stack catalog, copy its `models` exactly; otherwise fill `models` with the models actually available to you now, each with its effort levels. Fill each role in `defaults` from the repo's `AGENTS.md` build and review flow, else from the catalog's defaults or your own model setup. Never invent a model. Extra keys on a model entry are ignored. Each role shows two dropdowns: a model from `models`, then an effort from that model's `efforts`. A default that is not in `models` is still offered for its role. `defaults.confirm` sets the **When aligned** radio (`"implement"` or `"later"`; defaults to `"implement"` when omitted). On pass 1 use the defaults. On pass `n+1` after a deviated pass, set `defaults` to the submitted EXECUTION STACK values (`Model (effort)` splits into `model` and `effort`) and set `defaults.confirm` from the submitted `CONFIRMATION` line (`implement` or `later`); a role that came back `(default)` gets the original default. Use `null` when you know of no stack; the card then shows plain text fields and keeps the **When aligned** radio defaulting to `Confirm implement`.
+  The names above are placeholders. When a skill or `AGENTS.md` in your setup defines a stack catalog, copy its `models` exactly; otherwise fill `models` with the models actually available to you now, each with its effort levels. Fill each role in `defaults` from the repo's `AGENTS.md` build and review flow, else from the catalog's defaults or your own model setup. Never invent a model. Extra keys on a model entry are ignored. Each role shows two dropdowns: a model from `models`, then an effort from that model's `efforts`. A default that is not in `models` is still offered for its role.
+
+  `reviewerExtras` is optional and has the same entry shape as `models`. Its entries appear only in the Reviewer dropdown, after the models. When the catalog has a `reviewerExtras` list, copy it as-is like `models`; otherwise omit it. Unknown catalog keys beside it (rosters and the like) are ignored. **Council** is a reviewer-only entry: a review by three model providers that the coordinator runs. It reads like any role in the output (`Council (default)`, `Council (heavy)`). `defaults.reviewer` may name a reviewer-only entry (`{ "model": "Council", "effort": "default" }`); a Coordinator or Builder default naming one is ignored and reads `(default)`.
+
+  `defaults.confirm` sets the **When aligned** radio (`"implement"` or `"later"`; defaults to `"implement"` when omitted). On pass 1 use the defaults. On pass `n+1` after a deviated pass, set `defaults` to the submitted EXECUTION STACK values (`Model (effort)` splits into `model` and `effort`) and set `defaults.confirm` from the submitted `CONFIRMATION` line (`implement` or `later`); a role that came back `(default)` gets the original default. Use `null` when you know of no stack; the card then shows plain text fields and keeps the **When aligned** radio defaulting to `Confirm implement`.
 
 Keep the template's validation: it rejects duplicate IDs, unknown prerequisites, same-round prerequisites, and forward references — do not bypass it.
 
@@ -105,7 +112,7 @@ The page enforces the design so the returned prompt is trustworthy:
 - **Deviation** = selecting a non-recommended option or `Other`. Comments never count as deviations.
 - A deviation locks the **full transitive closure** of its dependents: grayed, inputs disabled, labeled "Impacted by your answer to `<id>` — needs revisiting", comment box still editable. Re-selecting the recommendation unlocks them.
 - A deviated question that is itself downstream of another deviation counts as impacted, not deviated.
-- The **Execution stack** card sits below the last round: a model dropdown and an effort dropdown for each of Coordinator, Builder and Reviewer, optional Stack notes, and a **When aligned** radio (`Confirm implement` or `Confirm later`, defaulting to `Confirm implement`). Editing it is never a deviation and locks nothing.
+- The **Execution stack** card sits below the last round: a model dropdown and an effort dropdown for each of Coordinator, Builder and Reviewer (the Reviewer's model list adds any `reviewerExtras`), optional Stack notes, and a **When aligned** radio (`Confirm implement` or `Confirm later`, defaulting to `Confirm implement`). Editing it is never a deviation and locks nothing.
 - Clean pass prompt (no deviations, no impacted): every answer by round, `EXECUTION STACK`, `CONFIRMATION`, plus an instruction to synthesize and run the chosen confirmation hand-off immediately unless a comment reopens an unresolved decision.
 - Unimpacted-deviations prompt (deviations present, 0 impacted): DEVIATIONS and CONFIRMED sections, `EXECUTION STACK`, `CONFIRMATION`, plus an instruction to synthesize and run the chosen confirmation hand-off immediately when the deviations and comments open no new unresolved decisions — otherwise rebuild.
 - Impacted-deviations prompt (impacted questions present): three sections — DEVIATIONS, IMPACTED (with assumed-now-invalid answers and comments), CONFIRMED — then `EXECUTION STACK`, `CONFIRMATION`, and a rebuild instruction (do not file or implement yet).

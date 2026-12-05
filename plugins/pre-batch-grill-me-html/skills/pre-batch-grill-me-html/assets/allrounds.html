@@ -504,7 +504,9 @@ const SETTLED_IDS = new Set(__SETTLED_IDS_JSON__);
 const ROUNDS = __ROUNDS_JSON__;
 // Execution stack: { defaults: { coordinator: { model, effort }, builder,
 // reviewer, notes, confirm }, models: [{ label, efforts: [string],
-// defaultEffort }] }, or null. It never takes part in deviation-locking.
+// defaultEffort }], reviewerExtras?: [same shape as models] }, or null.
+// reviewerExtras are offered to the Reviewer only. Unknown keys are ignored.
+// It never takes part in deviation-locking.
 const STACK = __STACK_JSON__;
 
 document.getElementById('topic').textContent = TOPIC;
@@ -663,8 +665,9 @@ function esc(value) {
 }
 
 // ---- Execution stack ------------------------------------------------------
-// Each role is two dropdowns: a model from STACK.models, then an effort from
-// that model's efforts. Missing or malformed STACK data falls back to a plain
+// Each role is two dropdowns: a model from STACK.models (plus
+// STACK.reviewerExtras for the Reviewer only), then an effort from that
+// model's efforts. Missing or malformed STACK data falls back to a plain
 // text input per role. These fields are read only by stackLines(); the lock
 // logic never sees them.
 const STACK_FIELDS = [
@@ -685,9 +688,9 @@ function stackRole(value) {
   const match = text.match(/^(.*\S)\s*\(([^()]*)\)$/);
   return match ? { model: match[1], effort: match[2].trim() } : { model: text, effort: '' };
 }
-function stackModels(stack) {
+function stackModels(list) {
   const seen = new Map();
-  (Array.isArray(stack.models) ? stack.models : []).forEach(entry => {
+  (Array.isArray(list) ? list : []).forEach(entry => {
     const label = stackText(entry && typeof entry === 'object' ? entry.label : entry);
     if (!label || seen.has(label)) return;
     const efforts = entry && typeof entry === 'object' && Array.isArray(entry.efforts)
@@ -723,7 +726,11 @@ function confirmChoice() {
 (function renderStack() {
   const stack = STACK && typeof STACK === 'object' ? STACK : {};
   const defaults = stack.defaults && typeof stack.defaults === 'object' ? stack.defaults : {};
-  const models = stackModels(stack);
+  const models = stackModels(stack.models);
+  // Reviewer-only entries (e.g. a multi-provider review). A label already in
+  // models stays a normal model for every role.
+  const reviewerExtras = stackModels(stack.reviewerExtras);
+  models.forEach((model, label) => reviewerExtras.delete(label));
   document.getElementById('stackNotes').value = stackText(defaults.notes);
   const initialConfirm = stackConfirmDefault(defaults.confirm);
   document.getElementById(initialConfirm === 'later' ? 'stackConfirmLater' : 'stackConfirmImplement').checked = true;
@@ -736,14 +743,17 @@ function confirmChoice() {
     const pair = document.getElementById(field.id + 'Pair');
     const modelSelect = document.getElementById(field.id + 'Model');
     const effortSelect = document.getElementById(field.id + 'Effort');
-    const fallback = stackRole(defaults[field.key]);
+    const reviewer = field.key === 'reviewer';
+    let fallback = stackRole(defaults[field.key]);
+    // Other roles never take a reviewer-only default: they fall back to (default).
+    if (!reviewer && reviewerExtras.has(fallback.model)) fallback = { model: '', effort: '' };
     if (!models.size) {
       pair.hidden = true;
       input.hidden = false;
       input.value = fallback.effort ? `${fallback.model} (${fallback.effort})` : fallback.model;
       return;
     }
-    const roleModels = new Map(models);
+    const roleModels = new Map(reviewer ? [...models, ...reviewerExtras] : models);
     if (fallback.model && !roleModels.has(fallback.model)) {
       roleModels.set(fallback.model, { label: fallback.model, efforts: fallback.effort ? [fallback.effort] : [], defaultEffort: fallback.effort });
     }
