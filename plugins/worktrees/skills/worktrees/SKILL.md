@@ -64,3 +64,5 @@ How to decide a branch is merged, in order of preference:
 2. If `gh` is unavailable or there's no PR: `git branch --merged main` from the main repo.
 
 Skip (and tell Bryan about) any worktree with uncommitted changes or an unmerged branch — cleanup is only for finished work. Run cleanup from the main repo, never from inside the worktree being removed.
+
+Never remove the worktree your own active agent session or thread is working in, even once its branch is merged: the session's later turns lose their working directory. Leave it for a later cleanup run.
