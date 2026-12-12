@@ -1,6 +1,6 @@
 # codex-delegation
 
-Delegate work from Claude Code to the Codex CLI. The model it runs is named in one place: the `picking-models` skill where it is installed, else `~/.codex/config.toml`. Three skills cover the delegation surface — implementation, review, and computer-use verification — each running Codex non-interactively with a self-contained prompt and reading back a report, with Claude staying responsible for scoping, verifying, and presenting the result.
+Delegate work from Claude Code to the Codex CLI. All three skills pass GPT-6.3 Astra and high reasoning effort explicitly on every run. Three skills cover the delegation surface — implementation, review, and computer-use verification — each running Codex non-interactively with a self-contained prompt and reading back a report, with Claude staying responsible for scoping, verifying, and presenting the result.
 
 ## Components
 
@@ -24,7 +24,7 @@ Triggers on natural-language phrases such as:
 
 ## Notes / Requirements
 
-- Requires the `codex` CLI installed and authenticated (`~/.codex/config.toml` sets the model).
+- Requires the `codex` CLI installed and authenticated.
 - All three skills run Codex **non-interactively** with a self-contained prompt written to a temp artifact dir; the report is read back from a file.
 - Sandbox levels: review is read-only, implementation uses `-s workspace-write`, computer-use escalates to `-s danger-full-access` only when GUI/simulator/off-repo access is genuinely needed.
 - Codex is never allowed to commit, push, deploy, or edit global config unless explicitly requested.

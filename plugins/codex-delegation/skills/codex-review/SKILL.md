@@ -1,6 +1,6 @@
 ---
 name: codex-review
-description: Ask the Codex CLI for an independent code review of uncommitted changes, a branch diff, a commit, or a specific implementation. This is how Codex is invoked for review work. The model Codex runs is named in the `picking-models` skill, where installed, else `~/.codex/config.toml`. Use when the user asks Claude to have Codex or its model review work, when an independent second-model review perspective is wanted, or when Codex should audit a diff, find bugs or regressions, or compare Claude's implementation against requirements. For a review by Claude itself, use the normal review process instead.
+description: Ask the Codex CLI for an independent code review of uncommitted changes, a branch diff, a commit, or a specific implementation. This is how Codex is invoked for review work. Use GPT-6.3 Astra at high reasoning effort on every run. Use when the user asks Claude to have Codex or its model review work, when an independent second-model review perspective is wanted, or when Codex should audit a diff, find bugs or regressions, or compare Claude's implementation against requirements. For a review by Claude itself, use the normal review process instead.
 ---
 
 # Codex Review
@@ -27,13 +27,13 @@ REPORT="$ARTIFACT_DIR/report.md"
 PROMPT="$ARTIFACT_DIR/prompt.md"
 
 # Review staged, unstaged, and untracked changes.
-codex -C "$PWD" review --uncommitted - < "$PROMPT" > "$REPORT"
+codex -m gpt-6.3-astra -c model_reasoning_effort=high -c review_model=gpt-6.3-astra -C "$PWD" review --uncommitted - < "$PROMPT" > "$REPORT"
 
 # Review current branch against a base branch.
-codex -C "$PWD" review --base main - < "$PROMPT" > "$REPORT"
+codex -m gpt-6.3-astra -c model_reasoning_effort=high -c review_model=gpt-6.3-astra -C "$PWD" review --base main - < "$PROMPT" > "$REPORT"
 
-# Review a single commit.
-codex -C "$PWD" review --commit <sha> - < "$PROMPT" > "$REPORT"
+# Set SHA to the commit to review.
+codex -m gpt-6.3-astra -c model_reasoning_effort=high -c review_model=gpt-6.3-astra -C "$PWD" review --commit "$SHA" - < "$PROMPT" > "$REPORT"
 ```
 
 Pass `-C` and the prompt and report files as absolute paths: the run changes directory before Codex starts. Always feed stdin from the prompt file (`- < "$PROMPT"`); an open stdin makes Codex wait forever.

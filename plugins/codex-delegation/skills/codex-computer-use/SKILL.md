@@ -1,6 +1,6 @@
 ---
 name: codex-computer-use
-description: Ask the Codex CLI to run local app verification that needs computer use, browser automation, simulators, screenshots, app launching, or independent runtime inspection. This is how Codex is invoked for computer-use work. The model Codex runs is the computer-use model named in the `picking-models` skill, where installed, else `gpt-6.2-sol`, passed with `-m` on every run. Use when the user asks Claude to test a flow, verify UI behavior, inspect a running app, capture screenshots, or report confirmation and feedback about implemented behavior that benefits from computer use functionality.
+description: Ask the Codex CLI to run local app verification that needs computer use, browser automation, simulators, screenshots, app launching, or independent runtime inspection. This is how Codex is invoked for computer-use work. Pass `-m gpt-6.3-astra -c model_reasoning_effort=high` on every run. Use when the user asks Claude to test a flow, verify UI behavior, inspect a running app, capture screenshots, or report confirmation and feedback about implemented behavior that benefits from computer use functionality.
 ---
 
 # Codex Computer Use
@@ -29,11 +29,10 @@ Use this command shape:
 ARTIFACT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/codex-computer-use.XXXXXX")"
 REPORT="$ARTIFACT_DIR/report.md"
 PROMPT="$ARTIFACT_DIR/prompt.md"
-MODEL="gpt-6.2-sol"  # or the computer-use model named in picking-models, where installed
 
 # Write a self-contained prompt to $PROMPT, then run:
 codex exec \
-  -m "$MODEL" \
+  -m gpt-6.3-astra -c model_reasoning_effort=high \
   -C "$PWD" \
   --add-dir "$ARTIFACT_DIR" \
   -s danger-full-access \
@@ -43,7 +42,7 @@ codex exec \
 
 Three rules for every run:
 
-- **Pin the model.** Pass `-m` with the computer-use model on every run. Codex's config default can name a different model for general work; computer use stays on its own model.
+- **Pin the model.** Pass `-m gpt-6.3-astra -c model_reasoning_effort=high` even when the local Codex configuration names another model.
 - **Absolute paths only.** Pass `-C`, `--add-dir`, `-o`, the prompt file and every path inside the prompt as absolute paths. The run changes directory before Codex starts, so a relative path points somewhere else.
 - **Close stdin.** End `codex exec` with `< /dev/null`. With stdin open, Codex waits on it and the run hangs.
 
