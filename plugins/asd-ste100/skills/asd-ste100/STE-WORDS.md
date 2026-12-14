@@ -1,8 +1,8 @@
 # STE word reference (strict mode)
 
-A short list of the high-frequency swaps from the ASD-STE100 Issue 9 dictionary. It is not the full dictionary. For a word not listed here, choose the shortest everyday word with one clear meaning.
+A short list of the high-frequency swaps from the ASD-STE100 Issue 9 dictionary. It is not the full dictionary. For a word not listed here, use a word you know is approved, or recast the sentence with approved words.
 
-Each row: the formal word on the left (not approved), the approved word on the right.
+Each row: the word on the left is not approved; use the approved word on the right.
 
 ## Verbs
 
@@ -10,7 +10,7 @@ Each row: the formal word on the left (not approved), the approved word on the r
 |---|---|
 | accomplish, perform | do |
 | utilize | use |
-| obtain, acquire, receive | get |
+| obtain, acquire | get |
 | begin, commence, initiate | start |
 | cease, terminate, discontinue | stop |
 | ensure, verify | make sure |
@@ -23,6 +23,9 @@ Each row: the formal word on the left (not approved), the approved word on the r
 | inspect | examine |
 | determine | find |
 | provide | give |
+| check (verb) | make sure, or "do a check" |
+| test (verb) | "do a test" |
+| fix (verb) | attach; for a defect, "correct" or "repair" |
 
 ## Phrasal verbs
 
@@ -31,30 +34,33 @@ Replace a verb-plus-particle with one approved verb:
 - "carry out" → "do"
 - "find out", "look up" → "find"
 - "look into", "go over" → "examine"
-- "turn on", "turn off" → "start", "stop" (or the Technical Verb of the system)
+- "turn on", "turn off" → "set": "set the power to on"
+- "set up" → "install" or "prepare", whichever fits
 
 ## Transitions and prepositions
 
 | Not approved | Approved |
 |---|---|
 | prior to | before |
-| following, subsequent to | after |
+| subsequent to | after |
+| following (adjective) | these |
 | in order to | to |
 | via | through |
 | regarding, concerning | about |
-| upon | on, when |
+| upon | on |
 | whether | if |
 | due to | because of |
-| adjacent to | near, next to |
+| next to | adjacent to |
 
 ## Vague modifiers
 
 | Not approved | Approved |
 |---|---|
-| sufficient | enough |
+| enough | sufficient |
 | numerous | many |
-| additional | more, another |
-| frequently | often |
+| additional | more |
+| another | one more |
+| often | frequently |
 | rapidly | quickly |
 | able to, capable of | can |
 | proper, appropriate | correct |

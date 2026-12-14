@@ -1,6 +1,6 @@
 ---
 name: asd-ste100
-description: Write your replies and prose in ASD-STE100 Simplified Technical English (Issue 9), strict or loose (~80%), or re-pitch an unclear message. Use when the user asks you to write that way - "use ASD STE", "use ASD STE 100", "ASD-STE100", "ASDSTE" (strict); "use loose ASD STE", "use loose ASD STE 100", "loose ASDSTE" (loose); "use simplified English", "write in STE" - or says "wait what" or asks you to re-pitch your last message.
+description: Write your replies and prose in ASD-STE100 Simplified Technical English (Issue 9), strict or loose (~80%), or re-pitch an unclear message. Use when the user asks you to write that way - "use ASD STE", "use ASD STE 100", "ASD-STE100", "ASDSTE" (strict); "use loose ASD STE", "use loose ASD STE 100", "loose ASDSTE" (loose); "use simplified English", "write in STE" - or says "wait what" because your last message did not land, or asks you to re-pitch it.
 ---
 
 Write prose in ASD-STE100 Issue 9 Simplified Technical English (STE). This skill fires on a request to shape _your own output_. A conversation _about_ STE or plain English is ordinary conversation: answer it normally.
@@ -11,9 +11,10 @@ Write prose in ASD-STE100 Issue 9 Simplified Technical English (STE). This skill
 |---|---|---|
 | "use ASD STE", "use ASD STE 100", "ASD-STE100", "ASDSTE", "write in STE" | strict | sticky |
 | "use loose ASD STE", "use loose ASD STE 100", "loose ASDSTE", "use simplified English" | loose (~80%) | sticky |
-| "wait what", "re-pitch that", or says your last message did not land | re-pitch | one reply |
+| "wait what" or "re-pitch that" about your last message, or says it did not land | re-pitch | one reply |
 
 - **Sticky**: the mode holds for every later reply in the thread. "Switch to loose ASD STE" or "switch to strict ASD STE" changes it. "Stop ASD STE" or "normal English" ends it.
+- **Re-pitch** fires only when your last message confused the user. A surprised question such as "wait what broke CI?" is an ordinary question: answer it.
 - **Re-pitch** is one reply. Write it in the active mode; with no mode active, write it in strict. Afterwards, return to the mode that was active before (or to normal English). When the user asks you to keep talking that way, make that mode sticky.
 
 ## What the mode shapes
@@ -35,8 +36,8 @@ Start each reply with its content. The prose itself shows the mode; the reply ca
 - Instructions in the imperative: "Run the gate." Put a condition before its instruction: "If the gate fails, read the log."
 - One idea per sentence. One instruction per step.
 - Procedural sentences: 20 words or fewer. Descriptive sentences: 25 words or fewer. Paragraphs: six sentences or fewer, one topic each.
-- Noun clusters: three words or fewer. Break a longer one with a preposition: "the timeout of the retry loop", not "the retry loop timeout value".
-- Simple tenses: present, past, future, imperative, infinitive. Use an "-ing" form only inside a Technical Name.
+- Noun clusters: three words or fewer. Break a longer one with a preposition: "the timeout of the retry loop", not "the retry loop timeout value". A Technical Name of more than three words is the exception: write it in full first, then use a shorter form or hyphens.
+- Simple tenses: present, past, future, imperative, infinitive.
 - Keep the articles ("the", "a", "an") and the small joining words. Telegraphic English is not STE.
 - Three or more parallel items, or ordered steps, go in a vertical list. Number the steps.
 - Put a warning or caution before the step it applies to, never after.
@@ -46,7 +47,8 @@ Start each reply with its content. The prose itself shows the mode; the reply ca
 Read [`STE-WORDS.md`](STE-WORDS.md) before the first strict reply in a thread. Then add these rules to the shared ones:
 
 - **Controlled vocabulary**: use the plain approved word, not its formal synonym ("use", not "utilize"; "start", not "commence").
-- **One word, one meaning**: keep each word to one meaning and one part of speech across the reply. Use the same word for the same thing every time.
+- **One word, one meaning**: use each approved word only as its approved part of speech and with its approved meaning. Some words have more than one ("clean" is approved as an adjective and as a verb). Use the same word for the same thing every time.
+- No "-ing" verb forms, except inside a Technical Name. Words that end in "-ing" but are not verbs, such as "during" and "warning", are fine.
 - Literal words only: no idioms, metaphors, phrasal verbs ("set up", "carry out", "look into") or contractions.
 - Domain terms come from the glossary and the code (below), never invented.
 
