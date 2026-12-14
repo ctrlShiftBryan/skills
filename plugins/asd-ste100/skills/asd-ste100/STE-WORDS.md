@@ -23,9 +23,9 @@ Each row: the word on the left is not approved; use the approved word on the rig
 | inspect | examine |
 | determine | find |
 | provide | give |
-| check (verb) | make sure, or "do a check" |
+| check (verb) | make sure, examine, measure, or "do a check" |
 | test (verb) | "do a test" |
-| fix (verb) | attach; for a defect, "correct" or "repair" |
+| fix (verb) | attach, install, set; for a defect, "correct" or "repair" |
 
 ## Phrasal verbs
 
@@ -59,20 +59,21 @@ Replace a verb-plus-particle with one approved verb:
 | enough | sufficient |
 | numerous | many |
 | additional | more |
-| another | one more |
+| another | one more, different |
 | often | frequently |
 | rapidly | quickly |
 | able to, capable of | can |
-| proper, appropriate | correct |
+| proper | correct |
+| appropriate | applicable |
 | close (near) | near |
 | right (not wrong) | correct |
 
 Write numbers and limits exactly ("3 retries", "after 30 seconds"), not "a few" or "a while".
 
-## Technical Names and Technical Verbs
+## Technical Nouns and Technical Verbs
 
 STE lets you add words from your domain:
 
-- **Technical Names** are names of things in the domain: parts, tools, files, services, modules, commands, documents. Use a Technical Name only as a noun or a modifier: "apply oil to the hinge", not "oil the hinge".
+- **Technical Nouns** are names of things in the domain: parts, tools, files, services, modules, commands, documents. Use a Technical Noun only as a noun or a modifier: "apply oil to the hinge", not "oil the hinge".
 - **Technical Verbs** are domain actions, such as computer processes ("compile", "commit", "deploy", "merge"). Use them with their one technical meaning.
-- The repo glossary (`GLOSSARY.md`, through `GLOSSARY-MAP.md` when present) and names from the code are the approved Technical Names and Verbs for the project. They win over this list.
+- Project terms from the glossary (see SKILL.md) win over this list.
