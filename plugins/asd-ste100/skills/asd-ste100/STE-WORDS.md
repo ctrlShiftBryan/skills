@@ -34,7 +34,7 @@ Replace a verb-plus-particle with one approved verb:
 - "carry out" → "do"
 - "find out", "look up" → "find"
 - "look into", "go over" → "examine"
-- "turn on", "turn off" → "set": "set the power to on"
+- "turn on", "turn off" → "start", "stop", or "set … to on/off"
 - "set up" → "install" or "prepare", whichever fits
 
 ## Transitions and prepositions
@@ -47,7 +47,7 @@ Replace a verb-plus-particle with one approved verb:
 | in order to | to |
 | via | through |
 | regarding, concerning | about |
-| upon | on |
+| upon | on (place), when (time) |
 | whether | if |
 | due to | because of |
 | next to | adjacent to |
