@@ -1,31 +1,24 @@
 # codex-delegation
 
-Delegate work from Claude Code to the Codex CLI. All three skills pass GPT-6.3 Astra and high reasoning effort explicitly on every run. Three skills cover the delegation surface — implementation, review, and computer-use verification — each running Codex non-interactively with a self-contained prompt and reading back a report, with Claude staying responsible for scoping, verifying, and presenting the result.
+Have the Codex CLI check a running app for Claude Code. Codex runs non-interactively with a self-contained prompt and writes a report; Claude scopes the run, checks the report and presents the result.
 
 ## Components
 
-- **`codex-implementation`** (skill) — Hand a bounded code change to `codex exec` with repo write access, then inspect the resulting diff and run verification before reporting done.
-- **`codex-review`** (skill) — Get an independent review of uncommitted changes, a branch diff, or a commit via `codex review`; Claude verifies findings against the code before relaying them.
-- **`codex-computer-use`** (skill) — Have Codex verify runtime behavior that needs real UI interaction — browsers, iOS simulators, app launching, screenshots — via `codex exec -s danger-full-access`, returning pass/fail plus screenshot paths.
+- **`codex-computer-use`** (skill): Codex checks runtime behavior that needs real UI interaction (browsers, iOS simulators, app launching, screenshots) through `codex exec -s danger-full-access`, and returns pass, fail or blocked plus screenshot paths.
 
 ## Install
 
 ```
-npx skills add ctrlShiftBryan/skills -g --skill codex-implementation codex-review codex-computer-use
+npx skills add ctrlShiftBryan/skills -g --skill codex-computer-use
 ```
 
 ## Usage
 
-Triggers on natural-language phrases such as:
-
-- "use codex to implement X" / "delegate this to codex"
-- "have codex review my changes" / "get a codex review of this branch"
-- "have codex test the login flow in the simulator" / "verify this in the browser"
+Triggers on requests such as "have codex test the login flow in the simulator" or "verify this in the browser".
 
 ## Notes / Requirements
 
 - Requires the `codex` CLI installed and authenticated.
-- All three skills run Codex **non-interactively** with a self-contained prompt written to a temp artifact dir; the report is read back from a file.
-- Sandbox levels: review is read-only, implementation uses `-s workspace-write`, computer-use escalates to `-s danger-full-access` only when GUI/simulator/off-repo access is genuinely needed.
-- Codex is never allowed to commit, push, deploy, or edit global config unless explicitly requested.
-- Claude treats Codex output as evidence, not authority — diffs are inspected and review findings verified before being reported to the user.
+- The model comes from `kit model computer-use --codex` where that command exists (Bryan's private agent kit). Everywhere else Codex uses the model in its own config.
+- `-s danger-full-access` is only for GUI, simulator or off-repo access.
+- Codex does not edit source, commit, push, deploy or change global config unless you ask for it.

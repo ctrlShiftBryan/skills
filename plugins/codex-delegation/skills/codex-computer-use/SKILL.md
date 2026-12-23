@@ -1,6 +1,6 @@
 ---
 name: codex-computer-use
-description: Ask the Codex CLI to run local app verification that needs computer use, browser automation, simulators, screenshots, app launching, or independent runtime inspection. This is how Codex is invoked for computer-use work. Pass `-m gpt-6.3-astra -c model_reasoning_effort=high` on every run. Use when the user asks Claude to test a flow, verify UI behavior, inspect a running app, capture screenshots, or report confirmation and feedback about implemented behavior that benefits from computer use functionality.
+description: Ask the Codex CLI to run local app verification that needs computer use, browser automation, simulators, screenshots, app launching, or independent runtime inspection. Use when the user asks Claude to test a flow, verify UI behavior, inspect a running app, capture screenshots, or report confirmation and feedback about implemented behavior that benefits from computer use functionality.
 ---
 
 # Codex Computer Use
@@ -20,8 +20,8 @@ without asking; ask first only if the run could disrupt the user's environment b
 2. Give Codex a self-contained prompt with the repo path, exact flow, constraints, artifact
    directory, and report format.
 3. Run `codex exec` non-interactively.
-4. Read Codex's report, inspect or reference screenshot paths, and summarize the result for
-   the user.
+4. Read Codex's report and look at the screenshots it names. The report is evidence, not proof:
+   check its main claims before you summarize the result for the user.
 
 Use this command shape:
 
@@ -32,7 +32,7 @@ PROMPT="$ARTIFACT_DIR/prompt.md"
 
 # Write a self-contained prompt to $PROMPT, then run:
 codex exec \
-  -m gpt-6.3-astra -c model_reasoning_effort=high \
+  $(kit model computer-use --codex 2>/dev/null) \
   -C "$PWD" \
   --add-dir "$ARTIFACT_DIR" \
   -s danger-full-access \
@@ -42,7 +42,7 @@ codex exec \
 
 Three rules for every run:
 
-- **Pin the model.** Pass `-m gpt-6.3-astra -c model_reasoning_effort=high` even when the local Codex configuration names another model.
+- **Let the kit pick the model.** Keep `$(kit model computer-use --codex 2>/dev/null)` as it is, unquoted: it prints the model and effort flags. On a machine without the `kit` command it prints nothing, and Codex uses the model in its own config.
 - **Absolute paths only.** Pass `-C`, `--add-dir`, `-o`, the prompt file and every path inside the prompt as absolute paths. The run changes directory before Codex starts, so a relative path points somewhere else.
 - **Close stdin.** End `codex exec` with `< /dev/null`. With stdin open, Codex waits on it and the run hangs.
 
@@ -74,7 +74,8 @@ Tell Codex:
 - The exact behavior to verify.
 - The platform and app type, such as iOS, web, Electron, CLI, or desktop.
 - Known launch commands, test credentials, seed data, deep links, or fixtures.
-- Whether source edits are allowed. Default to no edits.
+- Whether source edits are allowed. Default to no edits. Never commit, push, deploy or change
+  global config unless the user asked for it.
 - Where screenshots, logs, and the final report should be saved.
 - To return pass, fail, or blocked, plus steps performed, observed behavior, screenshot paths,
   and actionable feedback.
