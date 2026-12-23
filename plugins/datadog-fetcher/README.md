@@ -17,7 +17,7 @@ Why: Datadog MCP responses are huge. Running them through a Haiku sub-agent keep
 
 ## Usage
 
-The agent is marked **mandatory** for Datadog reads. The main agent delegates whenever the user asks about production/staging health, errors, latency, alerts, traces, or any other Datadog data, instead of calling the MCP tools directly.
+The agent's description claims every Datadog read. The main agent delegates whenever the user asks about production/staging health, errors, latency, alerts, traces, or any other Datadog data, instead of calling the MCP tools directly.
 
 Give it a self-contained task: what to find, service/env/tags, time range, and the shape of answer you want. Example:
 
