@@ -17,7 +17,7 @@ bash "<skill-dir>/scripts/install.sh" --target <repo> --dry-run
 
 The dry run makes GET calls only and writes nothing. It prints the plan:
 
-- **branch:** create the orphan branch, or adopt one that already exists (`install-pr-explainer` makes the same branch).
+- **branch:** create the orphan branch, or adopt one that already exists (the PR-explainer action makes the same branch).
 - **pages:** adopt, create (private or public), skip, or `DECISION NEEDED`.
 - **ruleset:** create or update `ai-docs protection`, or skip with a reason.
 - **files:** each file it would create or update.

@@ -1,6 +1,6 @@
 # pre-batch-grill-me-html
 
-`batch-grill-me-html`, but the whole interview at once.
+A whole design interview in one HTML form.
 
 Instead of one decision frontier per turn, the skill walks the recommended-answer
 path to full depth up-front — research included — and opens **every round in one
@@ -39,5 +39,5 @@ The page embeds the dependency graph:
 
 Invoke explicitly with `/pre-batch-grill-me-html` (or "pre-batch grill me").
 
-Forked from `batch-grill-me-html`; self-contained (own template at
+Self-contained (own template at
 `skills/pre-batch-grill-me-html/assets/allrounds.html`).

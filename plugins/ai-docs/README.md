@@ -17,7 +17,7 @@ Turns a GitHub repo's `ai-docs` branch into a team knowledge base for AI-generat
   - rebuilds a searchable `index.html`;
   - opens the doc locally and deletes the staged copy.
 
-It works alongside [`pr-explainer`](../pr-explainer): both use the same branch, and whichever is installed second adopts it.
+A repo that already has an `ai-docs` branch, such as one from the PR-explainer action, keeps it: the installer adopts it.
 
 ## Install
 
