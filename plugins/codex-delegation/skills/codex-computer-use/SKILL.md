@@ -29,10 +29,12 @@ Use this command shape:
 ARTIFACT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/codex-computer-use.XXXXXX")"
 REPORT="$ARTIFACT_DIR/report.md"
 PROMPT="$ARTIFACT_DIR/prompt.md"
+FLAGS="$ARTIFACT_DIR/model-flags"
+if command -v kit >/dev/null; then kit model computer-use --codex > "$FLAGS" || exit 1; else : > "$FLAGS"; fi
 
 # Write a self-contained prompt to $PROMPT, then run:
 codex exec \
-  $(kit model computer-use --codex 2>/dev/null) \
+  $(cat "$FLAGS") \
   -C "$PWD" \
   --add-dir "$ARTIFACT_DIR" \
   -s danger-full-access \
@@ -42,7 +44,7 @@ codex exec \
 
 Three rules for every run:
 
-- **Let the kit pick the model.** Keep `$(kit model computer-use --codex 2>/dev/null)` as it is, unquoted: it prints the model and effort flags. On a machine without the `kit` command it prints nothing, and Codex uses the model in its own config.
+- **Let the kit pick the model.** Keep the `FLAGS` lines as they are, and `$(cat "$FLAGS")` unquoted. When `kit` is there but the lookup fails, stop and report its error; never start Codex without the flags. On a machine without the `kit` command, Codex uses the model in its own config.
 - **Absolute paths only.** Pass `-C`, `--add-dir`, `-o`, the prompt file and every path inside the prompt as absolute paths. The run changes directory before Codex starts, so a relative path points somewhere else.
 - **Close stdin.** End `codex exec` with `< /dev/null`. With stdin open, Codex waits on it and the run hangs.
 
