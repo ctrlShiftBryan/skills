@@ -4,32 +4,38 @@ input=$(cat)
 # Optional: capture metrics to sidecar file (async, non-blocking); skipped if hook not installed
 [ -f ~/.claude/hooks/capture-session-metrics.js ] && echo "$input" | node ~/.claude/hooks/capture-session-metrics.js &
 
-MODEL=$(echo "$input" | jq -r '.model.display_name')
-COST=$(echo "$input" | jq -r '.cost.total_cost_usd' | xargs printf '%.2f')
-IN_TOKENS=$(echo "$input" | jq '.context_window.current_usage.input_tokens // 0')
-OUT_TOKENS=$(echo "$input" | jq '.context_window.current_usage.output_tokens // 0')
-SESSION_MS=$(echo "$input" | jq -r '.cost.total_duration_ms')
-API_MS=$(echo "$input" | jq -r '.cost.total_api_duration_ms')
-CONTEXT_SIZE=$(echo "$input" | jq -r '.context_window.context_window_size')
-CURRENT=$(echo "$input" | jq '.context_window.current_usage.input_tokens + .context_window.current_usage.cache_creation_input_tokens + .context_window.current_usage.cache_read_input_tokens // 0')
-PROJECT_DIR=$(echo "$input" | jq -r '.workspace.project_dir // .cwd // empty')
+# One jq call for every field; numbers default to 0 and are cut to integers (cost keeps its cents)
+IFS=$'\t' read -r MODEL COST IN_TOKENS OUT_TOKENS SESSION_MS API_MS CONTEXT_SIZE CURRENT PROJECT_DIR < <(
+  jq -r '(.context_window.current_usage // {}) as $u | [
+    (.model.display_name // "?"),
+    (.cost.total_cost_usd // 0),
+    ($u.input_tokens // 0),
+    ($u.output_tokens // 0),
+    (.cost.total_duration_ms // 0 | floor),
+    (.cost.total_api_duration_ms // 0 | floor),
+    (.context_window.context_window_size // 0),
+    (($u.input_tokens // 0) + ($u.cache_creation_input_tokens // 0) + ($u.cache_read_input_tokens // 0)),
+    (.workspace.project_dir // .cwd // "")
+  ] | @tsv' <<<"$input"
+)
 
-PERCENT=$((CURRENT * 100 / CONTEXT_SIZE))
-SESSION_TIME=$(printf '%dm%02ds' $((SESSION_MS / 60000)) $(((SESSION_MS % 60000) / 1000)))
-API_TIME=$(printf '%ds' $((API_MS / 1000)))
-IN_K=$(printf '%.1fK' $(echo "scale=1; $IN_TOKENS / 1000" | bc))
-OUT_K=$(printf '%.1fK' $(echo "scale=1; $OUT_TOKENS / 1000" | bc))
+PERCENT=0
+[ "${CONTEXT_SIZE:-0}" -gt 0 ] && PERCENT=$((CURRENT * 100 / CONTEXT_SIZE))
+printf -v COST '%.2f' "$COST"
+printf -v SESSION_TIME '%dm%02ds' $((SESSION_MS / 60000)) $(((SESSION_MS % 60000) / 1000))
+API_TIME="$((API_MS / 1000))s"
+IN_K="$((IN_TOKENS / 1000)).$(((IN_TOKENS % 1000) / 100))K"
+OUT_K="$((OUT_TOKENS / 1000)).$(((OUT_TOKENS % 1000) / 100))K"
 
-# Use main worktree path for project name (handles worktrees correctly)
-MAIN_WORKTREE=$(git -C "$PROJECT_DIR" worktree list --porcelain 2>/dev/null | head -1 | sed 's/^worktree //')
-if [ -n "$MAIN_WORKTREE" ]; then
-  DIR_NAME=$(basename "$MAIN_WORKTREE")
-else
-  DIR_NAME=$(basename "$PROJECT_DIR" 2>/dev/null || echo "?")
+# Use main worktree path for project name (handles worktrees correctly); the first line names it
+DIR_NAME=${PROJECT_DIR##*/}
+BRANCH=""
+WORKTREES=$(git -C "$PROJECT_DIR" worktree list --porcelain 2>/dev/null)
+if [ -n "$WORKTREES" ]; then
+  MAIN_WORKTREE=${WORKTREES%%$'\n'*}
+  DIR_NAME=${MAIN_WORKTREE##*/}
+  BRANCH=$(git -C "$PROJECT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null)
 fi
-
-# Get git branch from project dir (empty if not a repo)
-BRANCH=$(git -C "$PROJECT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null)
 
 # Colors
 R="\033[0m"       # Reset
