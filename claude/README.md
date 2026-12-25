@@ -11,7 +11,7 @@ Shows: `dir:branch │ Model │ ctx% │ $cost │ in:tokens out:tokens │ ses
 
 ### Setup
 
-Requires `jq` and `bc` (both preinstalled on macOS; `brew install jq` if missing).
+Requires `jq` (preinstalled on macOS; `brew install jq` if missing).
 
 1. Copy the script:
 
